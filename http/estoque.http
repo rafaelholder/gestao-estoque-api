@@ -1,0 +1,65 @@
+### Coleção para o REST Client do VS Code ou o cliente HTTP do IntelliJ.
+### 1) docker compose up -d --wait   2) $t = ./scripts/token.ps1 -Usuario operador
+### 3) cole o token em @token abaixo (vale 5 minutos). Ids: pegue em "Depósitos que posso acessar".
+
+@api = http://localhost:8080/api/v1
+@token = cole-o-token-aqui
+@deposito = 00000000-0000-0000-0000-000000000000
+@destino = 00000000-0000-0000-0000-000000000000
+@produto = 00000000-0000-0000-0000-000000000000
+
+### Depósitos que posso acessar
+GET {{api}}/depositos
+Authorization: Bearer {{token}}
+
+### Saldo por lote (disponível = quantidade - reservado)
+GET {{api}}/depositos/{{deposito}}/saldos
+Authorization: Bearer {{token}}
+
+### Histórico (cursor: copie "proximoCursor" da resposta anterior)
+GET {{api}}/depositos/{{deposito}}/movimentacoes?limite=20
+Authorization: Bearer {{token}}
+
+### Produtos (busca por trecho do nome ou do SKU)
+GET {{api}}/produtos?busca=caf&limite=20
+Authorization: Bearer {{token}}
+
+### Entrada (cria o lote se não existir; RN-09: validade obrigatória se o produto controla)
+POST {{api}}/depositos/{{deposito}}/entradas
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{ "produtoId": "{{produto}}", "lote": "L2612-A", "validade": "2027-06-30", "quantidade": 24, "referencia": "NF-12345" }
+
+### Saída FEFO (RN-01, RN-02, RN-09)
+POST {{api}}/depositos/{{deposito}}/saidas
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{ "produtoId": "{{produto}}", "quantidade": 5, "referencia": "PED-00042" }
+
+### Transferência atômica (RN-03)
+POST {{api}}/transferencias
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{ "origemId": "{{deposito}}", "destinoId": "{{destino}}", "produtoId": "{{produto}}", "quantidade": 2 }
+
+### Reserva por 30 minutos (RN-06)
+POST {{api}}/depositos/{{deposito}}/reservas
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$uuid}}
+Content-Type: application/json
+
+{ "produtoId": "{{produto}}", "quantidade": 3, "referencia": "PED-00043" }
+
+### Mesma Idempotency-Key duas vezes: a segunda devolve a mesma resposta (RN-08)
+POST {{api}}/depositos/{{deposito}}/saidas
+Authorization: Bearer {{token}}
+Idempotency-Key: repita-esta-chave-01
+Content-Type: application/json
+
+{ "produtoId": "{{produto}}", "quantidade": 1 }

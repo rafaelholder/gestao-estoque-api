@@ -1,0 +1,130 @@
+# Verificações de segurança: código (Semgrep), segredos (Gitleaks), dependências (osv-scanner
+# sobre o SBOM resolvido), Dockerfile (hadolint), imagem (Trivy) e SBOM da imagem.
+# Ferramentas por imagem fixada por DIGEST e ações por SHA. Qualquer achado bloqueia.
+name: Segurança
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 9 * * 1" # toda segunda: CVE nova aparece sem mudança no código
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: SAST - Semgrep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: semgrep/semgrep@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062 # 1.187.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Semgrep (java, security-audit e regras do projeto)
+        run: |
+          semgrep scan \
+            --config p/java \
+            --config p/security-audit \
+            --config .semgrep/estoque.yml \
+            --exclude docs \
+            --metrics=off \
+            --error
+
+  gitleaks:
+    name: Segredos - Gitleaks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (histórico completo)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks em todos os commits
+        run: |
+          docker run --rm -v "$PWD:/repo" \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo --redact --exit-code 1 --no-banner
+
+  dependencias:
+    name: Dependências - osv-scanner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Java 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      # Lendo só o pom.xml, as versões herdadas do BOM do Spring Boot ficam de fora. O SBOM
+      # CycloneDX tem a árvore resolvida (cerca de 120 componentes de runtime).
+      - name: SBOM das dependências (CycloneDX)
+        run: >-
+          ./mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom
+          -DoutputFormat=json -DoutputName=bom.cdx -DincludeTestScope=false
+      - name: osv-scanner sobre o SBOM
+        run: |
+          docker run --rm -v "$PWD/target:/t:ro" \
+            ghcr.io/google/osv-scanner@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde \
+            scan source -L /t/bom.cdx.json
+      - name: Guardar o SBOM
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-dependencias
+          path: target/bom.cdx.json
+          retention-days: 30
+
+  imagem:
+    name: Dockerfile e imagem - hadolint, Trivy, SBOM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: hadolint
+        run: |
+          docker run --rm -i \
+            hadolint/hadolint@sha256:a1d49ae1a4e83c1dbad26b8c1ad7588c8bd1e04f4866b34ad3cac50335198552 \
+            < Dockerfile
+      - name: Build da imagem
+        run: docker build -t gestao-estoque-api:ci .
+      - name: Nenhum segredo em ENV ou ARG da imagem
+        run: |
+          if docker history --no-trunc gestao-estoque-api:ci | grep -Ei '(password|senha|secret|token)='; then
+            echo "::error::possível segredo nas camadas da imagem"; exit 1
+          fi
+      - name: "Trivy (bloqueia HIGH e CRITICAL com correção disponível)"
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: gestao-estoque-api:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: SBOM da imagem (CycloneDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: gestao-estoque-api:ci
+          format: cyclonedx-json
+          output-file: sbom-imagem.cdx.json
+          upload-artifact: false
+      - name: Guardar o SBOM da imagem
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-imagem
+          path: sbom-imagem.cdx.json
+          retention-days: 30

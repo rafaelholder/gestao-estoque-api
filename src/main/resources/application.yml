@@ -1,0 +1,91 @@
+spring:
+  application:
+    name: gestao-estoque-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/estoque}
+    # A API conecta como estoque_app (sem DDL, sem DELETE no histórico).
+    username: ${DB_APP_USER:estoque_app}
+    password: ${DB_APP_PASSWORD:}
+    hikari:
+      # Com threads virtuais, o gargalo é o banco, não a thread: o pool limita a concorrência real.
+      maximum-pool-size: ${DB_POOL_MAX:20}
+      connection-timeout: 3000
+  flyway:
+    # No Docker Compose as migrações rodam no serviço "migrate"; nos testes, aqui.
+    enabled: ${FLYWAY_ENABLED:false}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/estoque}
+    user: ${DB_OWNER_USER:estoque_owner}
+    password: ${DB_OWNER_PASSWORD:}
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  mvc:
+    problemdetails:
+      enabled: true
+  web:
+    locale: pt_BR
+    locale-resolver: fixed
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:estoque}
+    password: ${RABBITMQ_PASSWORD:}
+    publisher-confirm-type: simple
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1s
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+
+server:
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  server:
+    # Porta de gestão separada e não publicada no host.
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    mail:
+      enabled: false
+
+springdoc:
+  swagger-ui:
+    oauth:
+      client-id: estoque-swagger
+      use-pkce-with-authorization-code-grant: true
+      scopes: openid
+
+estoque:
+  fuso-horario: America/Sao_Paulo
+  reserva:
+    validade: 30m
+  ajuste:
+    limite-percentual-sem-aprovacao: 5
+  seguranca:
+    issuer: ${OIDC_ISSUER:http://localhost:8180/realms/estoque}
+    jwk-set-uri: ${OIDC_JWK_SET_URI:}
+    audiencia: estoque-api
+    requisicoes-por-minuto: ${RATE_LIMIT_POR_MINUTO:120}
+  reposicao:
+    destino: ${REPOSICAO_EMAIL_DESTINO:compras@estoque.local}
+    remetente: estoque@estoque.local

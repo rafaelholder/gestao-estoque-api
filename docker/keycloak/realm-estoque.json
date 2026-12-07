@@ -1,0 +1,180 @@
+{
+  "realm": "estoque",
+  "enabled": true,
+  "displayName": "Gestão de Estoque (desenvolvimento)",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": false,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "permanentLockout": false,
+  "passwordPolicy": "length(12)",
+  "roles": {
+    "realm": [
+      {
+        "name": "OPERADOR",
+        "description": "Registra entradas, saídas, transferências e reservas nos depósitos vinculados"
+      },
+      {
+        "name": "GESTOR",
+        "description": "Tudo do operador, mais cadastro de produtos, ajustes, aprovação e estorno"
+      },
+      {
+        "name": "AUDITOR",
+        "description": "Somente leitura, inclusive da trilha de auditoria"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "estoque-api",
+      "name": "API de estoque (só audiência)",
+      "enabled": true,
+      "bearerOnly": false,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "estoque-swagger",
+      "name": "Swagger UI (PKCE)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:8080/swagger-ui/oauth2-redirect.html"
+      ],
+      "webOrigins": [
+        "http://localhost:8080"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "audiencia-estoque-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "estoque-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "estoque-cli-dev",
+      "name": "Linha de comando (somente desenvolvimento)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "audiencia-estoque-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "estoque-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "5b0c4a52-6f1e-4b8e-9c1a-000000000001",
+      "username": "operador",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Olga",
+      "lastName": "Operadora",
+      "email": "operador@estoque.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_SENHA_OPERADOR}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "OPERADOR"
+      ]
+    },
+    {
+      "id": "5b0c4a52-6f1e-4b8e-9c1a-000000000002",
+      "username": "gestor",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Gil",
+      "lastName": "Gestor",
+      "email": "gestor@estoque.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_SENHA_GESTOR}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "GESTOR"
+      ]
+    },
+    {
+      "id": "5b0c4a52-6f1e-4b8e-9c1a-000000000003",
+      "username": "gestor2",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Glória",
+      "lastName": "Gestora",
+      "email": "gestor2@estoque.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_SENHA_GESTOR2}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "GESTOR"
+      ]
+    },
+    {
+      "id": "5b0c4a52-6f1e-4b8e-9c1a-000000000004",
+      "username": "auditor",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Aldo",
+      "lastName": "Auditor",
+      "email": "auditor@estoque.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_SENHA_AUDITOR}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "AUDITOR"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+# Regras do projeto, além dos pacotes p/java e p/security-audit.
+rules:
+  - id: sql-montado-com-format
+    languages: [java]
+    severity: ERROR
+    message: >-
+      SQL montado com format/formatted/StringBuilder. Use parâmetros nomeados do JdbcClient;
+      para filtros opcionais, a classe Filtros (trechos fixos do código). CWE-89.
+    pattern-either:
+      - pattern: $J.sql(String.format(...))
+      - pattern: $J.sql($S.formatted(...))
+      - pattern: $J.sql($SB.toString())
+  - id: cors-aberto
+    languages: [java]
+    severity: ERROR
+    message: CORS por anotação abre a API para qualquer origem. A API é fechada por padrão.
+    pattern: "@CrossOrigin(...)"
+  - id: stack-trace-impresso
+    languages: [java]
+    severity: ERROR
+    message: Stack trace no stdout vaza detalhe interno e foge do log estruturado (CWE-209).
+    pattern: $E.printStackTrace()
+  - id: permit-all-na-api
+    languages: [java]
+    severity: ERROR
+    message: As rotas /api/** exigem autenticação; não libere com permitAll.
+    patterns:
+      - pattern: $M.requestMatchers(..., "$R", ...).permitAll()
+      - metavariable-regex:
+          metavariable: $R
+          regex: ^/api

@@ -1,0 +1,17 @@
+estoque:
+  seguranca:
+    issuer: http://keycloak-de-teste/realms/estoque
+    requisicoes-por-minuto: 100000
+  agendamento:
+    outbox: 200ms
+    expiracao-reservas: 1h
+    limpeza-idempotencia: 1h
+spring:
+  rabbitmq:
+    listener:
+      simple:
+        retry:
+          initial-interval: 100ms
+logging:
+  level:
+    org.springframework.amqp.rabbit.listener: warn
