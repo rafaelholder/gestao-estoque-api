@@ -20,6 +20,10 @@ updates:
       # trocar a imagem dos testes junto. É uma decisão manual, não um PR automático.
       - dependency-name: postgres
         update-types: ["version-update:semver-major"]
+      # A imagem do Flyway acompanha a biblioteca Flyway que vem pelo Spring Boot (hoje 12.x).
+      # Versão principal só junto com o Spring Boot, para as duas não divergirem.
+      - dependency-name: flyway/flyway
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
