@@ -78,7 +78,7 @@ public class ProdutoServico {
             pontoReposicao,
             controlaValidade,
             ativo,
-            versaoEsperada + 1);
+            Math.addExact(versaoEsperada, 1));
     if (!produtos.atualizar(novo, versaoEsperada)) {
       throw new VersaoDesatualizadaException("Produto", id);
     }
