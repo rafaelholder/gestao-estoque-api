@@ -116,6 +116,27 @@ class ProdutoTest extends TesteDeIntegracao {
   }
 
   @Test
+  void versaoNoTetoDoLongOuNegativaEhDesatualizadaSemEstourar() throws Exception {
+    String id = corpoDe(criar(skuNovo())).path("id").asString();
+    var mudanca =
+        corpo("nome", "Outro", "pontoReposicao", 1, "controlaValidade", false, "ativo", true);
+    for (String ifMatch :
+        new String[] {"\"9223372036854775807\"", "\"-1\"", "\"99999999999999999999\""}) {
+      atualizar(id, ifMatch, mudanca)
+          .andExpect(status().isPreconditionFailed())
+          .andExpect(jsonPath("$.codigo").value("versao-desatualizada"));
+    }
+    consultar(operador, "/api/v1/produtos/" + id).andExpect(header().string("ETag", "\"0\""));
+  }
+
+  @Test
+  void limiteDePaginaForaDaFaixaEhRecusadoNaEntrada() throws Exception {
+    consultar(operador, "/api/v1/produtos?limite=0").andExpect(status().isBadRequest());
+    consultar(operador, "/api/v1/produtos?limite=101").andExpect(status().isBadRequest());
+    consultar(operador, "/api/v1/produtos?limite=2147483647").andExpect(status().isBadRequest());
+  }
+
+  @Test
   void buscaPorTrechoEPaginaPorSku() throws Exception {
     String marca = "Marca" + UUID.randomUUID().toString().substring(0, 6);
     for (int i = 0; i < 3; i++) {

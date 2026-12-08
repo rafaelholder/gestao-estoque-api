@@ -38,6 +38,10 @@ class SegurancaConfig {
     conversor.setJwtGrantedAuthoritiesConverter(new PapeisDoKeycloak());
     conversor.setPrincipalClaimName("sub");
 
+    // CSRF desligado de propósito: sem sessão nem cookie, o navegador não anexa credencial
+    // sozinho; o token Bearer vai no cabeçalho, que outro site não consegue definir. Alerta
+    // java/spring-disabled-csrf-protection do CodeQL dispensado com esta justificativa
+    // (docs/seguranca.md, seção "O que fica de fora").
     http.csrf(c -> c.disable())
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(a ->

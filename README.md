@@ -101,7 +101,7 @@ Modelo STRIDE e a tabela controle, ameaça, referência e teste: [`docs/seguranc
 ./mvnw verify     # precisa do Docker: Testcontainers sobe Postgres, RabbitMQ, Mailpit e Keycloak
 ```
 
-123 testes: domínio e propriedades (jqwik), integração contra os serviços reais, matriz de
+132 testes: domínio e propriedades (jqwik), integração contra os serviços reais, matriz de
 autorização, concorrência com largada simultânea, autenticação com Keycloak real e arquitetura.
 Cada teste de regra leva o número no nome (`rn04_dezEstornosSimultaneosDaMesmaOperacaoViramUm`).
 O build também roda o Spotless (formatação) e falha com cobertura de linhas abaixo de 80% em

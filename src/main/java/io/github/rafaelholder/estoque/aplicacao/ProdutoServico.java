@@ -63,6 +63,11 @@ public class ProdutoServico {
       long pontoReposicao,
       boolean controlaValidade,
       boolean ativo) {
+    // Versão vem do If-Match. Negativa ou no teto do long nunca existiu no banco: é versão
+    // desatualizada (412), e a soma abaixo não estoura (CWE-190).
+    if (versaoEsperada < 0 || versaoEsperada == Long.MAX_VALUE) {
+      throw new VersaoDesatualizadaException("Produto", id);
+    }
     Produto atual = buscar(id);
     Produto novo =
         new Produto(
@@ -88,6 +93,6 @@ public class ProdutoServico {
 
   @Transactional(readOnly = true)
   public Pagina<Produto> listar(String busca, String cursor, int limite) {
-    return Pagina.de(produtos.listar(busca, cursor, limite + 1), limite, Produto::sku);
+    return Pagina.de(produtos.listar(busca, cursor, Pagina.maisUm(limite)), limite, Produto::sku);
   }
 }

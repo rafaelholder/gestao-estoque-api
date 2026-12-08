@@ -51,7 +51,7 @@ public class ConsultaServico {
       Usuario usuario, UUID depositoId, UUID produtoId, UUID cursor, int limite) {
     acesso.exigir(usuario, depositoId);
     return Pagina.de(
-        movimentacoes.listar(depositoId, produtoId, cursor, limite + 1),
+        movimentacoes.listar(depositoId, produtoId, cursor, Pagina.maisUm(limite)),
         limite,
         m -> m.id().toString());
   }
@@ -73,6 +73,7 @@ public class ConsultaServico {
   }
 
   public Pagina<RegistroAuditoria> auditoria(UUID cursor, int limite) {
-    return Pagina.de(auditoria.listar(cursor, limite + 1), limite, r -> r.id().toString());
+    return Pagina.de(
+        auditoria.listar(cursor, Pagina.maisUm(limite)), limite, r -> r.id().toString());
   }
 }
