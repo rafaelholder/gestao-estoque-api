@@ -11,6 +11,12 @@ duas vezes. Este projeto trata cada um desses pontos como regra numerada, com te
 
 Pré-requisitos: Docker Desktop ligado e PowerShell 7 (ou bash). Nada mais: o build roda dentro do Docker.
 
+Depois de clonar, ative o bloqueio de segredos no commit (uma vez por clone):
+
+```powershell
+git config core.hooksPath .githooks
+```
+
 ```powershell
 ./scripts/gerar-env.ps1          # cria o .env com senhas aleatórias (fica fora do Git)
 docker compose up -d --wait      # sobe tudo, aplica migrações e seed sintético
@@ -111,6 +117,15 @@ O build também roda o Spotless (formatação) e falha com cobertura de linhas a
 | `codeql.yml` | CodeQL; só roda quando o repositório for público |
 
 Ações fixadas por SHA, permissões mínimas, Dependabot semanal para Maven, Docker e Actions.
+
+### Vazamento de segredos
+
+Três barreiras, todas com o mesmo [`.gitleaks.toml`](.gitleaks.toml) (regras padrão do Gitleaks
+mais senha em URL de conexão, senha real das variáveis do `.env` e senha fixa no realm):
+
+1. **Antes do commit:** `.githooks/pre-commit` roda o Gitleaks no que está no stage e bloqueia o commit.
+2. **No CI:** `seguranca.yml` varre todos os commits do histórico a cada push e pull request.
+3. **No GitHub:** secret scanning com proteção de push, que recusa o push com um segredo conhecido.
 
 ## Se der erro
 

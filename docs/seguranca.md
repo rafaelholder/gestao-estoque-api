@@ -48,7 +48,7 @@ CWE e LGPD.
 | Cabeçalhos: CSP `default-src 'none'`, `nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store` | Clickjacking, sniffing, cache de dado | V3, API8 | `SegurancaTest.cabecalhosDeSeguranca...` |
 | Actuator só `health` e `info`, na porta 8081 não publicada | Exposição de endpoint de gestão | API9, V13 | Compose (porta não publicada) |
 | Contêineres: não-root, `read_only`, `cap_drop: ALL`, `no-new-privileges`; portas em `127.0.0.1` | Fuga de contêiner, exposição na rede | CIS Docker Benchmark 4.1, 5.3, 5.12, 5.25 | `docker compose exec app id` (uid 10001) |
-| Segredos só no `.env` (fora do Git), gerados aleatoriamente; senhas do realm por variável | Vazamento de credencial | V13, CWE-798 | Gitleaks no CI |
+| Segredos só no `.env` (fora do Git), gerados aleatoriamente; senhas do realm por variável | Vazamento de credencial | V13, CWE-798, CWE-312 | Gitleaks no pre-commit e no CI (histórico inteiro) com `.gitleaks.toml`; push protection do GitHub |
 | Dados sintéticos; logs com id do usuário, nunca nome nem corpo | Exposição de dado pessoal | LGPD art. 6, III e VII; CWE-532 | Seed sintético; revisão |
 | Dependências e imagem verificadas no CI (osv-scanner, Trivy, Semgrep, Gitleaks, SBOM) | Componente vulnerável | API10, V14, CWE-1104 | `.github/workflows/seguranca.yml` |
 
