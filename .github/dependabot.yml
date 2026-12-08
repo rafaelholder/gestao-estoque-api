@@ -15,6 +15,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Versão principal do Postgres exige migrar o volume (pg_upgrade ou dump e restore) e
+      # trocar a imagem dos testes junto. É uma decisão manual, não um PR automático.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
