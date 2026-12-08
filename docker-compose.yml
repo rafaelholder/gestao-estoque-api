@@ -32,7 +32,7 @@ services:
 
   # Aplica as migrações e o seed sintético como estoque_owner e termina. A API só sobe depois.
   migrate:
-    image: flyway/flyway:12.11-alpine@sha256:6546052d3fe50d62de1bb2fd033a69afe2e477b4b83fcb56ff86f1feaf97a405
+    image: flyway/flyway:13.13-alpine@sha256:c72a9927d41b16c420a8806ba1970e04e6c888826803424c189e50e75255799f
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
