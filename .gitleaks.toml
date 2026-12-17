@@ -31,7 +31,7 @@ id = "senha-fixa-no-realm"
 description = "Credencial com valor fixo no realm do Keycloak"
 regex = '''"value"\s*:\s*"([^"$][^"]{3,})"'''
 secretGroup = 1
-paths = ['''docker/keycloak/.*\.json$''']
+path = '''docker/keycloak/.*\.json$'''
 keywords = ['"value"']
 
 [allowlist]
